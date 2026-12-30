@@ -1,0 +1,56 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny everything unless explicitly matched below
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable hardened primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.email == 'imamartin81@gmail.com'
+          || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    // Standalone validation blueprint synchronized verbatim with firebase-blueprint.json
+    function isValidLead(data) {
+      return data.keys().hasAll(['email', 'consent', 'timestamp'])
+        && data.keys().hasOnly(['email', 'consent', 'timestamp'])
+        && data.email is string
+        && data.email.size() >= 5
+        && data.email.size() <= 254
+        && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$')
+        && data.consent is bool
+        && data.consent == true
+        && data.timestamp == request.time;
+    }
+
+    // Collection: /leads/{leadId}
+    // No-sign-in browser players may only create a valid lead document.
+    // All reads/deletes are strictly restricted to verified admins to isolate PII.
+    match /leads/{leadId} {
+      allow create: if isValidId(leadId) && isValidLead(incoming());
+      allow get: if isValidId(leadId) && isVerifiedAdmin();
+      allow list: if isVerifiedAdmin();
+      allow update: if false;
+      allow delete: if isValidId(leadId) && isVerifiedAdmin();
+    }
+  }
+}

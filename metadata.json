@@ -1,0 +1,6 @@
+{
+  "name": "Nightline 05: Last Car",
+  "description": "A short 2D side-scrolling horror train game demo. Board Nightline 05, fight through four haunted cars up close, and survive the creature in the engine car.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

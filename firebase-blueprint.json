@@ -1,0 +1,37 @@
+{
+  "entities": {
+    "Lead": {
+      "title": "Lead",
+      "description": "Email signup captured at the Nightline 05 engine car door gate when the player opts in to new game release notifications.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Player email address normalized to lowercase.",
+          "minLength": 5,
+          "maxLength": 254,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$"
+        },
+        "consent": {
+          "type": "boolean",
+          "description": "Explicit opt-in checkbox confirmation (must be true)."
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned Firestore timestamp when the lead was created."
+        }
+      },
+      "required": ["email", "consent", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/leads/{leadId}": {
+      "schema": {
+        "$ref": "#/entities/Lead"
+      },
+      "description": "Write-only public lead dropbox for no-sign-in browser players; strictly admin-only readable to isolate PII."
+    }
+  }
+}
